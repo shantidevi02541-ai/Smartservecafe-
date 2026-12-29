@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartServe Cafe</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#101010;color:#fff
+}
+header{
+ background:#171717;padding:18px;
+ text-align:center;border-bottom:2px solid #d4af37
+}
+header h1{color:#d4af37;margin:0}
+header p{margin:6px 0 0;color:#ccc}
+.container{padding:15px;max-width:1000px;margin:auto}
+button{
+ background:#d4af37;color:#111;border:none;
+ padding:12px;border-radius:8px;font-weight:bold;
+ cursor:pointer;margin:4px
+}
+button.secondary{background:#333;color:#fff}
+button.danger{background:#b91c1c;color:#fff}
+button.green{background:#15803d;color:#fff}
+input,select,textarea{
+ width:100%;padding:12px;margin:6px 0;
+ border-radius:8px;border:1px solid #555;
+ background:#222;color:#fff
+}
+.card,.food,.order{
+ background:#1e1e1e;border:1px solid #333;
+ border-radius:12px;padding:14px;margin:12px 0
+}
+.card h3,.food h3{color:#d4af37}
+.hidden{display:none!important}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+ gap:12px
+}
+img.foodimg{
+ width:100%;height:170px;object-fit:cover;
+ border-radius:10px
+}
+.small{color:#bbb;font-size:14px}
+.total{font-size:20px;color:#d4af37;font-weight:bold}
+hr{border-color:#333}
+.badge{
+ display:inline-block;background:#333;padding:6px 10px;
+ border-radius:20px;margin:3px
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>☕ SmartServe Cafe</h1>
+<p>Order Smart. Enjoy More!</p>
+</header>
+
+<div class="container">
+
+<!-- HOME -->
+<section id="home">
+<h2>Welcome</h2>
+<div class="grid">
+<button onclick="showMenu()">Customer</button>
+<button onclick="showWaiter()">Waiter</button>
+<button onclick="showKitchen()">Chef / Kitchen</button>
+<button onclick="showManager()">Manager</button>
+</div>
+</section>
+
+<!-- CUSTOMER MENU -->
+<section id="menu" class="hidden">
+<button class="secondary" onclick="goHome()">← Home</button>
+<h2>Customer Menu</h2>
+
+<label>Order Type</label>
+<select id="orderType" onchange="changeOrderType()">
+<option value="Table Order">Table Order</option>
+<option value="Home Delivery">Home Delivery</option>
+</select>
+
+<div id="tableBox">
+<label>Table Number</label>
+<select id="tableNo">
+<option>T01</option><option>T02</option>
+<option>T03</option><option>T04</option>
+<option>T05</option>
+</select>
+</div>
+
+<div id="deliveryBox" class="hidden">
+<input id="customerName" placeholder="Customer Name">
+<input id="customerPhone" placeholder="Mobile Number" inputmode="numeric">
+<textarea id="customerAddress" placeholder="Full delivery address"></textarea>
+<p id="deliveryInfo" class="small"></p>
+</div>
+
+<input id="searchFood" placeholder="Search Food..." oninput="renderMenu()">
+
+<select id="categoryFilter" onchange="renderMenu()">
+<option value="All">All Categories</option>
+</select>
+
+<div id="menuItems"></div>
+
+<h2>Your Cart</h2>
+<div id="cartItems"></div>
+<div id="cartTotal" class="total">Total: ₹0</div>
+
+<div id="tableRequests">
+<button class="secondary" onclick="sendRequest('Waiter Call')">🔔 Call Waiter</button>
+<button class="secondary" onclick="sendRequest('Table Cleaning')">🧹 Table Cleaning</button>
+</div>
+
+<button class="green" onclick="placeOrder()">Place Order</button>
+</section>
+
+<!-- WAITER -->
+<section id="waiter" class="hidden">
+<button class="secondary" onclick="goHome()">← Home</button>
+<h2>Waiter Dashboard</h2>
+<h3>Customer Orders</h3>
+<div id="waiterOrders"></div>
+<h3>Customer Requests</h3>
+<div id="waiterRequests"></div>
+</section>
+
+<!-- KITCHEN -->
+<section id="kitchen" class="hidden">
+<button class="secondary" onclick="goHome()">← Home</button>
+<h2>Kitchen Dashboard</h2>
+<div id="kitchenOrders"></div>
+</section>
+
+<!-- MANAGER -->
+<section id="manager" class="hidden">
+<button class="secondary" onclick="goHome()">← Home</button>
+<h2>Manager Dashboard</h2>
+
+<div class="grid">
+<div class="card"><h3>Total Orders</h3><div id="totalOrders"></div></div>
+<div class="card"><h3>Pending</h3><div id="pendingOrders"></div></div>
+<div class="card"><h3>Preparing</h3><div id="preparingOrders"></div></div>
+<div class="card"><h3>Food Ready</h3><div id="readyOrders"></div></div>
+<div class="card"><h3>Delivered</h3><div id="deliveredOrders"></div></div>
+<div class="card"><h3>Total Sales</h3><div id="totalSales"></div></div>
+<div class="card"><h3>Payment Pending</h3><div id="paymentPending"></div></div>
+<div class="card"><h3>Payment Paid</h3><div id="paymentPaid"></div></div>
+</div>
+
+<div class="card">
+<h3>Delivery Settings</h3>
+<label>Home Delivery Charge (₹)</label>
+<input id="deliveryChargeInput" type="number" min="0">
+<button onclick="saveDeliveryCharge()">Save Delivery Charge</button>
+<p id="deliverySettingInfo" class="small"></p>
+</div>
+
+<div class="card">
+<h3>Add New Food</h3>
+<input id="newFoodName" placeholder="Food Name">
+<input id="newFoodPrice" type="number" placeholder="Price ₹">
+<input id="newFoodStock" type="number" placeholder="Stock Quantity">
+<input id="newFoodCategory" placeholder="Category (e.g. Snacks, Chinese)">
+<input id="newFoodImage" placeholder="Image URL (optional)">
+<button onclick="addFood()">Add Food</button>
+</div>
+
+<h3>Food Stock Management</h3>
+<div id="foodStockList"></div>
+
+<h3>Best Selling Report</h3>
+<div id="bestSellingReport"></div>
+
+<h3>Home Delivery Orders</h3>
+<div id="homeDeliveryCount"></div>
+
+<h3>Manage Order Payments</h3>
+<div id="managerPaymentOrders"></div>
+
+<h3>Search Orders</h3>
+<input id="orderSearch" placeholder="Search Order / Customer / Table" oninput="renderOrderHistory()">
+<div id="orderHistory"></div>
+<button class="danger" onclick="clearSearch()">Clear Search</button>
+</section>
+
+<!-- BILL -->
+<section id="bill" class="hidden">
+<button class="secondary" onclick="goHome()">← Home</button>
+<h2>Digital Bill</h2>
+<div id="billDetails"></div>
+<button onclick="window.print()">Print Bill</button>
+</section>
+
+</div>
+
+<script>
+/* DATA */
+
+let foodStock=JSON.parse(localStorage.getItem("smartServeFoodStock")||"null")||[
+{name:"Cheese Pizza",price:149,stock:20,available:true,category:"Pizza",image:""},
+{name:"Veg Burger",price:79,stock:20,available:true,category:"Burger",image:""},
+{name:"French Fries",price:59,stock:20,available:true,category:"Snacks",image:""},
+{name:"Sandwich",price:89,stock:20,available:true,category:"Snacks",image:""},
+{name:"Cold Coffee",price:99,stock:20,available:true,category:"Drinks",image:""}
+];
+
+let orders=JSON.parse(localStorage.getItem("smartServeOrders")||"[]");
+let requests=JSON.parse(localStorage.getItem("smartServeRequests")||"[]");
+let deliveryCharge=Number(localStorage.getItem("smartServeDeliveryCharge")||40);
+let cart=[];
+
+function saveFoods(){
+ localStorage.setItem("smartServeFoodStock",JSON.stringify(foodStock));
+}
+function saveOrders(){
+ localStorage.setItem("smartServeOrders",JSON.stringify(orders));
+}
+function saveRequests(){
+ localStorage.setItem("smartServeRequests",JSON.stringify(requests));
+}
+function saveCharge(){
+ localStorage.setItem("smartServeDeliveryCharge",deliveryCharge);
+}
+
+/* NAVIGATION */
+
+function hideAll(){
+ ["home","menu","waiter","kitchen","manager","bill"].forEach(id=>{
+  document.getElementById(id).classList.add("hidden");
+ });
+}
+function goHome(){
+ hideAll();
+ document.getElementById("home").classList.remove("hidden");
+}
+function showMenu(){
+ hideAll();
+ document.getElementById("menu").classList.remove("hidden");
+ cart=[];
+ changeOrderType();
+ buildCategories();
+ renderMenu();
+ renderCart();
+}
+function showWaiter(){
+ hideAll();
+ document.getElementById("waiter").classList.remove("hidden");
+ renderWaiter();
+}
+function showKitchen(){
+ hideAll();
+ document.getElementById("kitchen").classList.remove("hidden");
+ renderKitchen();
+}
+function showManager(){
+ hideAll();
+ document.getElementById("manager").classList.remove("hidden");
+ renderManager();
+}
+
+/* ORDER TYPE */
+
+function changeOrderType(){
+ let type=document.getElementById("orderType").value;
+
+ document.getElementById("tableBox").classList.toggle("hidden",type!=="Table Order");
+ document.getElementById("deliveryBox").classList.toggle("hidden",type!=="Home Delivery");
+ document.getElementById("tableRequests").classList.toggle("hidden",type!=="Table Order");
+
+ document.getElementById("deliveryInfo").innerHTML=
+ "Delivery Charge: ₹"+deliveryCharge;
+ renderCart();
+}
+
+/* CATEGORIES */
+
+function buildCategories(){
+ let cats=[...new Set(foodStock.map(f=>f.category||"Other"))];
+ let select=document.getElementById("categoryFilter");
+ select.innerHTML='<option value="All">All Categories</option>';
+
+ cats.forEach(cat=>{
+  select.innerHTML+=`<option value="${escapeHTML(cat)}">${escapeHTML(cat)}</option>`;
+ });
+}
+
+/* MENU */
+
+function renderMenu(){
+ let search=document.getElementById("searchFood").value.toLowerCase();
+ let category=document.getElementById("categoryFilter").value;
+ let html="";
+
+ foodStock.forEach((item,index)=>{
+  if(!item.available || item.stock<=0)return;
+  if(!item.name.toLowerCase().includes(search))return;
+  if(category!=="All" && item.category!==category)return;
+
+  html+=`
+  <div class="food">
+   ${item.image?`<img class="foodimg" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" onerror="this.style.display='none'">`:""}
+   <h3>${escapeHTML(item.name)}</h3>
+   <p>Category: ${escapeHTML(item.category||"Other")}</p>
+   <p>Price: ₹${item.price}</p>
+   <p class="small">Available Stock: ${item.stock}</p>
+   <button onclick="addToCart(${index})">Add to Cart</button>
+  </div>`;
+ });
+ document.getElementById("menuItems").innerHTML=html||"<p>No food available.</p>";
+}
+
+function addToCart(index){
+ let item=foodStock[index];
+ let found=cart.find(c=>c.index===index);
+ let inCart=found?found.qty:0;
+
+ if(inCart>=item.stock){
+  alert("Stock limit reached!");
+  return;
+ }
+
+ if(found)found.qty++;
+ else cart.push({index:index,qty:1});
+
+ renderCart();
+}
+
+/* CART */
+
+function renderCart(){
+ let html="",total=0;
+ cart.forEach((c,i)=>{
+  let item=foodStock[c.index];
+  if(!item)return;
+  let subtotal=item.price*c.qty;
+  total+=subtotal;
+
+  html+=`
+  <div class="card">
+   <b>${escapeHTML(item.name)}</b> — ₹${item.price}
+   <p>Quantity: ${c.qty}</p>
+   <button onclick="changeQty(${i},-1)">−</button>
+   <button onclick="changeQty(${i},1)">+</button>
+   <button class="danger" onclick="removeCart(${i})">Remove</button>
+   <p>Subtotal: ₹${subtotal}</p>
+  </div>`;
+ });
+
+ let type=document.getElementById("orderType").value;
+ if(type==="Home Delivery" && cart.length){
+  total+=deliveryCharge;
+  html+=`<p>Delivery Charge: ₹${deliveryCharge}</p>`;
+ }
+
+ document.getElementById("cartItems").innerHTML=html||"<p>Cart is empty.</p>";
+ document.getElementById("cartTotal").innerHTML="Total: ₹"+total;
+}
+
+function changeQty(i,amount){
+ let c=cart[i];
+ let item=foodStock[c.index];
+ let newQty=c.qty+amount;
+
+ if(newQty<=0){
+  cart.splice(i,1);
+ }else if(newQty>item.stock){
+  alert("Available stock: "+item.stock);
+  return;
+ }else{
+  c.qty=newQty;
+ }
+ renderCart();
+}
+
+function removeCart(i){
+ cart.splice(i,1);
+ renderCart();
+}
+
+/* PLACE ORDER */
+
+function placeOrder(){
+ if(cart.length===0){
+  alert("Cart is empty!");
+  return;
+ }
+
+ let type=document.getElementById("orderType").value;
+ let table=type==="Table Order"?document.getElementById("tableNo").value:"Home Delivery";
+
+ let name="",phone="",address="";
+
+ if(type==="Home Delivery"){
+  name=document.getElementById("customerName").value.trim();
+  phone=document.getElementById("customerPhone").value.trim();
+  address=document.getElementById("customerAddress").value.trim();
+
+  if(!name||!phone||!address){
+   alert("Name, phone and address fill karein!");
+   return;
+  }
+  if(!/^[0-9]{10}$/.test(phone)){
+   alert("10 digit mobile number enter karein!");
+   return;
+  }
+ }
+
+ for(let c of cart){
+  if(foodStock[c.index].stock<c.qty){
+   alert(foodStock[c.index].name+" ka stock kam hai!");
+   return;
+  }
+ }
+
+ let items=cart.map(c=>{
+  let f=foodStock[c.index];
+  f.stock-=c.qty;
+  if(f.stock<=0)f.available=false;
+  return {name:f.name,price:f.price,qty:c.qty,category:f.category};
+ });
+
+ let foodTotal=items.reduce((sum,i)=>sum+i.price*i.qty,0);
+ let charge=type==="Home Delivery"?deliveryCharge:0;
+
+ let order={
+  id:Date.now(),
+  date:new Date().toLocaleString(),
+  dateKey:new Date().toISOString().slice(0,10),
+  table:table,
+  orderType:type,
+  customerName:name,
+  customerPhone:phone,
+  customerAddress:address,
+  items:items,
+  foodTotal:foodTotal,
+  deliveryCharge:charge,
+  total:foodTotal+charge,
+  status:"Pending",
+  paymentStatus:"Pending"
+ };
+
+ orders.unshift(order);
+ saveOrders();
+ saveFoods();
+
+ let placed=order;
+ cart=[];
+ renderCart();
+ buildCategories();
+ renderMenu();
+ showBill(placed.id);
+
+ alert("Order successfully placed!");
+}
+
+/* REQUESTS */
+
+function sendRequest(type){
+ if(document.getElementById("orderType").value!=="Table Order"){
+  return;
+ }
+ let table=document.getElementById("tableNo").value;
+ requests.unshift({id:Date.now(),type:type,table:table,status:"Pending"});
+ saveRequests();
+ alert(type+" sent!");
+}
+
+/* BILL */
+
+function showBill(id){
+ let order=orders.find(o=>o.id===id);
+ if(!order)return;
+ hideAll();
+ document.getElementById("bill").classList.remove("hidden");
+
+ let items=order.items.map(i=>`
+ <p>${escapeHTML(i.name)} × ${i.qty} — ₹${i.price*i.qty}</p>
+ `).join("");
+
+ document.getElementById("billDetails").innerHTML=`
+ <div class="card">
+ <h3>SmartServe Cafe</h3>
+ <p>Order ID: ${order.id}</p>
+ <p>${order.date}</p>
+ <p>Order Type: ${escapeHTML(order.orderType)}</p>
+ <p>${order.orderType==="Table Order"?"Table: "+escapeHTML(order.table):"Home Delivery"}</p>
+ ${order.orderType==="Home Delivery"?`
+ <p>Name: ${escapeHTML(order.customerName)}</p>
+ <p>Phone: ${escapeHTML(order.customerPhone)}</p>
+ <p>Address: ${escapeHTML(order.customerAddress)}</p>`:""}
+ <hr>${items}
+ <p>Food Total: ₹${order.foodTotal}</p>
+ ${order.deliveryCharge?`<p>Delivery Charge: ₹${order.deliveryCharge}</p>`:""}
+ <h3>Total: ₹${order.total}</h3>
+ <p>Payment: ${escapeHTML(order.paymentStatus)}</p>
+ </div>`;
+}
+
+/* WAITER */
+
+function renderWaiter(){
+ let html="";
+
+ orders.forEach(o=>{
+  if(o.status==="Delivered")return;
+
+  html+=`
+  <div class="order">
+   <h3>Order #${o.id}</h3>
+   <p>Type: ${escapeHTML(o.orderType)}</p>
+   <p>${o.orderType==="Table Order"?"Table: "+escapeHTML(o.table):"Home Delivery"}</p>
+   ${o.orderType==="Home Delivery"?`
+   <p>Name: ${escapeHTML(o.customerName)}</p>
+   <p>Phone: ${escapeHTML(o.customerPhone)}</p>
+   <p>Address: ${escapeHTML(o.customerAddress)}</p>`:""}
+   ${o.items.map(i=>`<p>${escapeHTML(i.name)} × ${i.qty}</p>`).join("")}
+   <p>Total: ₹${o.total}</p>
+   <p>Status: ${escapeHTML(o.status)}</p>
+   ${o.status==="Food Ready"?`<button class="green" onclick="markDelivered(${o.id})">Delivered</button>`:""}
+  </div>`;
+ });
+
+ document.getElementById("waiterOrders").innerHTML=html||"No active orders.";
+
+ let req="";
+ requests.forEach((r,i)=>{
+  req+=`
+  <div class="card">
+   <p>${escapeHTML(r.type)} — ${escapeHTML(r.table)}</p>
+   <button class="green" onclick="completeRequest(${i})">Complete</button>
+  </div>`;
+ });
+ document.getElementById("waiterRequests").innerHTML=req||"No requests.";
+}
+
+function markDelivered(id){
+ let o=orders.find(o=>o.id===id);
+ if(o){
+  o.status="Delivered";
+  saveOrders();
+  showWaiter();
+ }
+}
+function completeRequest(i){
+ requests.splice(i,1);
+ saveRequests();
+ showWaiter();
+}
+
+/* KITCHEN */
+
+function renderKitchen(){
+ let html="";
+ orders.forEach(o=>{
+  if(o.status==="Delivered")return;
+
+  html+=`
+  <div class="order">
+   <h3>Order #${o.id}</h3>
+   <p>${escapeHTML(o.orderType)} — ${escapeHTML(o.table)}</p>
+   ${o.items.map(i=>`<p>${escapeHTML(i.name)} × ${i.qty}</p>`).join("")}
+   <p>Status: ${escapeHTML(o.status)}</p>
+   ${o.status==="Pending"?`<button onclick="updateStatus(${o.id},'Preparing')">Preparing</button>`:""}
+   ${o.status==="Preparing"?`<button class="green" onclick="updateStatus(${o.id},'Food Ready')">Food Ready</button>`:""}
+  </div>`;
+ });
+ document.getElementById("kitchenOrders").innerHTML=html||"No kitchen orders.";
+}
+
+function updateStatus(id,status){
+ let o=orders.find(o=>o.id===id);
+ if(o){
+  o.status=status;
+  saveOrders();
+  renderKitchen();
+ }
+}
+
+/* MANAGER */
+
+function renderManager(){
+ document.getElementById("deliveryChargeInput").value=deliveryCharge;
+ document.getElementById("deliverySettingInfo").innerHTML=
+ "Current Delivery Charge: ₹"+deliveryCharge;
+
+ document.getElementById("totalOrders").innerHTML=orders.length;
+ document.getElementById("pendingOrders").innerHTML=orders.filter(o=>o.status==="Pending").length;
+ document.getElementById("preparingOrders").innerHTML=orders.filter(o=>o.status==="Preparing").length;
+ document.getElementById("readyOrders").innerHTML=orders.filter(o=>o.status==="Food Ready").length;
+ document.getElementById("deliveredOrders").innerHTML=orders.filter(o=>o.status==="Delivered").length;
+
+ document.getElementById("totalSales").innerHTML="₹"+
+ orders.filter(o=>o.paymentStatus==="Paid").reduce((s,o)=>s+o.total,0);
+
+ document.getElementById("paymentPending").innerHTML=
+ orders.filter(o=>o.paymentStatus==="Pending").length;
+
+ document.getElementById("paymentPaid").innerHTML=
+ orders.filter(o=>o.paymentStatus==="Paid").length;
+
+ document.getElementById("homeDeliveryCount").innerHTML=
+ orders.filter(o=>o.orderType==="Home Delivery").length;
+
+ renderStock();
+ renderBestSelling();
+ renderPaymentOrders();
+ renderOrderHistory();
+}
+
+function saveDeliveryCharge(){
+ let val=Number(document.getElementById("deliveryChargeInput").value);
+ if(!Number.isFinite(val)||val<0){
+  alert("Valid delivery charge enter karein!");
+  return;
+ }
+ deliveryCharge=val;
+ saveCharge();
+ document.getElementById("deliverySettingInfo").innerHTML=
+ "Current Delivery Charge: ₹"+deliveryCharge;
+ alert("Delivery charge saved!");
+}
+
+/* STOCK */
+
+function renderStock(){
+ let html="";
+ foodStock.forEach((f,i)=>{
+  html+=`
+  <div class="food">
+   <h3>${escapeHTML(f.name)}</h3>
+   <p>Price: ₹${f.price}</p>
+   <p>Stock: ${f.stock}</p>
+   <p>Category: ${escapeHTML(f.category||"Other")}</p>
+   <p>Status: ${f.available?"Available":"Out of Stock"}</p>
+   <button onclick="toggleFoodStock(${i})">${f.available?"Make Out of Stock":"Make Available"}</button>
+   <button onclick="changeFoodPrice(${i})">Change Price</button>
+   <button onclick="changeFoodStock(${i})">Change Stock</button>
+   <button class="danger" onclick="deleteFood(${i})">Delete Food</button>
+  </div>`;
+ });
+ document.getElementById("foodStockList").innerHTML=html;
+}
+
+function toggleFoodStock(i){
+ foodStock[i].available=!foodStock[i].available;
+ if(foodStock[i].stock<=0 && foodStock[i].available){
+  foodStock[i].stock=1;
+ }
+ saveFoods();
+ renderStock();
+}
+function changeFoodPrice(i){
+ let val=prompt("Naya price enter karein:",foodStock[i].price);
+ if(val===null)return;
+ val=Number(val);
+ if(!Number.isFinite(val)||val<=0){
+  alert("Valid price enter karein!");
+  return;
+ }
+ foodStock[i].price=val;
+ saveFoods();
+ renderManager();
+}
+function changeFoodStock(i){
+ let val=prompt("Naya stock enter karein:",foodStock[i].stock);
+ if(val===null)return;
+ val=Number(val);
+ if(!Number.isInteger(val)||val<0){
+  alert("Valid stock enter karein!");
+  return;
+ }
+ foodStock[i].stock=val;
+ foodStock[i].available=val>0;
+ saveFoods();
+ renderManager();
+}
+function deleteFood(i){
+ if(!confirm("Food delete karein?"))return;
+ foodStock.splice(i,1);
+ saveFoods();
+ buildCategories();
+ renderManager();
+}
+function addFood(){
+ let name=document.getElementById("newFoodName").value.trim();
+ let price=Number(document.getElementById("newFoodPrice").value);
+ let stock=Number(document.getElementById("newFoodStock").value);
+ let category=document.getElementById("newFoodCategory").value.trim();
+ let image=document.getElementById("newFoodImage").value.trim();
+
+ if(!name||!category||!Number.isFinite(price)||price<=0||
+ !Number.isInteger(stock)||stock<0){
+  alert("Food name, price, stock aur category sahi fill karein!");
+  return;
+ }
+
+ foodStock.push({
+  name:name,price:price,stock:stock,
+  available:stock>0,category:categ
